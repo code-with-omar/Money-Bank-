@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Money Bank — ৩৬৫ দিনের সঞ্চয় ট্র্যাকার</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            bengali: ['"Hind Siliguri"', '"Noto Sans Bengali"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <!-- Google Fonts: Hind Siliguri for crisp Bengali typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    body {
+      font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+    }
+
+    /* Checkmark pop animation */
+    @keyframes popIn {
+      0% { transform: scale(0.85); opacity: 0.6; }
+      50% { transform: scale(1.06); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .day-completed {
+      animation: popIn 0.25s ease-out;
+    }
+
+    /* Highlight pulse for Random Pick */
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.75); }
+      70% { box-shadow: 0 0 0 12px rgba(245, 158, 11, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+    }
+    .highlight-pick {
+      animation: pulseRing 1.2s ease-out 3;
+      border-color: #f59e0b !important;
+      transform: scale(1.04);
+      z-index: 10;
+    }
+
+    /* Smooth progress bar */
+    .progress-bar-fill {
+      transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Dice rolling animation for popup modal */
+    @keyframes diceRoll {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(90deg) scale(1.22); }
+      50% { transform: rotate(180deg) scale(1.05); }
+      75% { transform: rotate(270deg) scale(1.25); }
+      100% { transform: rotate(360deg) scale(1); }
+    }
+    .dice-rolling {
+      animation: diceRoll 0.55s ease-in-out infinite;
+      display: inline-block;
+    }
+
+    /* Hide scrollbar on filter strip for cleaner mobile look */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Responsive fixes for phones and small tablets */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { width: 100%; max-width: 100%; overflow-x: hidden; }
+    button, input { max-width: 100%; }
+    #calendarGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    #calendarGrid > button { min-width: 0; }
+    #noteInputs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    #depositModal > div { max-height: calc(100dvh - 24px); overflow-y: auto; }
+    #diceModal > div, #resetModal > div { max-height: calc(100dvh - 32px); overflow-y: auto; }
+
+    @media (max-width: 640px) {
+      header { position: relative !important; }
+      header > div { padding-left: 12px !important; padding-right: 12px !important; }
+      header h1 { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.25; font-size: 16px !important; }
+      header p { white-space: normal !important; overflow: visible !important; }
+      header .flex.items-center.justify-between { align-items: flex-start !important; }
+      #randomPickBtn { padding: 9px 10px !important; }
+      main { padding-left: 12px !important; padding-right: 12px !important; }
+      main > section:first-of-type { padding: 10px !important; }
+      main > section:first-of-type > div:last-child { width: 100%; }
+      main > section:first-of-type > div:last-child > div:last-child {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+      }
+      main > section:first-of-type > div:last-child > div:last-child button {
+        width: 100%;
+        min-width: 0;
+        white-space: normal;
+        line-height: 1.25;
+        padding: 9px 6px !important;
+      }
+      #calendarGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+      #calendarGrid > button { padding: 10px !important; }
+      #depositModal { align-items: flex-end !important; padding: 8px !important; }
+      #depositModal > div { width: 100%; max-width: none; border-radius: 22px; padding: 16px !important; }
+      #depositModal .flex.gap-2.mt-4 { flex-direction: column; }
+      #depositModal .flex.gap-2.mt-4 button { width: 100%; }
+      #diceModal, #resetModal { padding: 12px !important; }
+      #diceModal > div, #resetModal > div { width: 100%; max-width: 420px; padding: 18px !important; }
+      #toast { left: 12px !important; right: 12px !important; bottom: 12px !important; max-width: none !important; }
+    }
+    @media (max-width: 360px) {
+      #calendarGrid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      #noteInputs { gap: 8px !important; }
+      #noteInputs label { padding: 7px !important; }
+      #statSaved, #statRemaining { font-size: 17px !important; }
+    }
+
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-300">
+
+  <!-- Toast Notification Container (replaces alert()) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-xs rounded-2xl bg-slate-900 text-white dark:bg-emerald-600 px-4 py-3 shadow-xl text-sm font-medium flex items-center gap-2 transition-all duration-300">
+    <span id="toastIcon">✅</span>
+    <span id="toastMessage">সংরক্ষিত হয়েছে</span>
+  </div>
+
+  <!-- Custom Reset Confirmation Modal (replaces confirm()) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 p-6 shadow-2xl border border-slate-200 dark:border-slate-800">
+      <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-400 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">সব ডেটা রিসেট করবেন?</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">
+        আপনি কি নিশ্চিত যে আপনার ৩৬৫ দিনের সব টিকমার্ক মুছে ফেলতে চান? এটি পুনরুদ্ধার করা যাবে না (যদি না আগে ব্যাকআপ নিয়ে থাকেন)।
+      </p>
+      <div class="flex gap-3">
+        <button id="cancelResetBtn" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 py-2.5 text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          বাতিল
+        </button>
+        <button id="confirmResetBtn" class="flex-1 rounded-xl bg-rose-600 text-white py-2.5 text-sm font-semibold hover:bg-rose-700 transition shadow-sm">
+          হ্যাঁ, রিসেট করুন
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Random Dice Pick Popup Modal -->
+  <div id="diceModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-xs sm:max-w-sm rounded-3xl bg-white dark:bg-slate-900 p-6 sm:p-7 shadow-2xl border border-slate-200 dark:border-slate-800 text-center">
+      <div class="flex justify-center mb-4">
+        <div id="diceEmoji" class="text-6xl sm:text-7xl select-none">🎲</div>
+      </div>
+
+      <!-- Rolling state -->
+      <div id="diceRollingState">
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white">ডাইস ঘুরছে...</h3>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">আজকের জন্য একটি দিন বেছে নেওয়া হচ্ছে</p>
+      </div>
+
+      <!-- Result state -->
+      <div id="diceResultState" class="hidden">
+        <p class="text-xs font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400 mb-1">আজকের পরামর্শ</p>
+        <h3 id="diceResultDay" class="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white">দিন ১</h3>
+        <div class="my-4 rounded-2xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/70 py-3.5 px-4">
+          <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">জমার পরিমাণ</p>
+          <p id="diceResultAmount" class="text-3xl font-bold text-emerald-800 dark:text-emerald-200 mt-0.5">৳ ১</p>
+        </div>
+        <div class="flex flex-col gap-2.5">
+          <button id="diceCompleteBtn" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 text-sm font-semibold shadow-sm transition active:scale-95">
+            ✅ এখনই জমা দিন (টিক করুন)
+          </button>
+          <div class="flex gap-2.5">
+            <button id="diceRerollBtn" class="flex-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white py-2.5 text-sm font-semibold transition active:scale-95">
+              🎲 আবার ঘুরান
+            </button>
+            <button id="diceCloseBtn" class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              বন্ধ করুন
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Deposit denomination modal -->
+  <div id="depositModal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/60 backdrop-blur-sm p-3 overflow-y-auto">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 p-5 shadow-2xl border border-slate-200 dark:border-slate-800 my-auto">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div><h3 class="text-xl font-bold">টাকা জমা নিশ্চিত করুন</h3><p id="depositDayLabel" class="text-sm text-slate-500 mt-1"></p></div>
+        <button id="depositCancelBtn" class="rounded-lg px-3 py-1 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+      </div>
+      <p class="text-sm mb-3">আপনি কোন নোটে টাকা জমা দিচ্ছেন? প্রতিটি নোটের সংখ্যা লিখুন।</p>
+      <div id="noteInputs" class="grid grid-cols-2 gap-3"></div>
+      <div class="mt-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 p-3 flex justify-between">
+        <span>নোটের মোট</span><strong id="notesTotal">৳ ০</strong>
+      </div>
+      <p id="depositError" class="text-sm text-rose-600 mt-2 hidden"></p>
+      <div class="flex gap-2 mt-4">
+        <button id="depositCancelBtn2" class="flex-1 rounded-xl border py-2.5">বাতিল</button>
+        <button id="depositConfirmBtn" class="flex-1 rounded-xl bg-emerald-600 text-white font-semibold py-2.5">জমা নিশ্চিত করুন</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden file input for Import JSON -->
+  <input type="file" id="importFileInput" accept=".json,application/json" class="hidden" />
+
+  <!-- Top Navigation & Dashboard Header -->
+  <header class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-4">
+      <!-- Title Row -->
+      <div class="flex items-center justify-between gap-3 mb-3 sm:mb-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-md shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white truncate">
+              Money Bank — ৩৬৫ দিনের সঞ্চয় ট্র্যাকার
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 truncate">
+              লক্ষ্য: ৳ ৬৬,৭৯৫ • প্রথম দিন ৳ ১, বাকি দিন র‍্যান্ডম
+            </p>
+          </div>
+        </div>
+
+        <!-- Theme Toggle & Quick Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="randomPickBtn" title="বাকি থাকা যেকোনো একটি দিন বেছে নিন" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white px-3 py-2 text-xs sm:text-sm font-semibold shadow-sm transition active:scale-95">
+            <span>🎲</span>
+            <span class="hidden sm:inline">আজকের পরামর্শ</span>
+          </button>
+          <button id="themeToggleBtn" aria-label="থিম পরিবর্তন করুন" class="p-2 sm:p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-amber-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+            <!-- Sun / Moon icon injected by JS -->
+            <svg id="themeIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Stats Cards Grid -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <!-- Total Saved -->
+        <div class="rounded-2xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 p-3">
+          <p class="text-xs font-medium text-emerald-700 dark:text-emerald-300">মোট জমা</p>
+          <p id="statSaved" class="text-lg sm:text-2xl font-bold text-emerald-800 dark:text-emerald-200 mt-0.5">৳ ০</p>
+        </div>
+
+        <!-- Remaining -->
+        <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3">
+          <p class="text-xs font-medium text-slate-500 dark:text-slate-400">বাকি আছে</p>
+          <p id="statRemaining" class="text-lg sm:text-2xl font-bold text-slate-800 dark:text-slate-100 mt-0.5">৳ ৬৬,৭৯৫</p>
+        </div>
+
+        <!-- Completed Days -->
+        <div class="rounded-2xl bg-teal-50 dark:bg-teal-950/50 border border-teal-200/80 dark:border-teal-800/60 p-3">
+          <p class="text-xs font-medium text-teal-700 dark:text-teal-300">সম্পন্ন দিন</p>
+          <p id="statDays" class="text-lg sm:text-2xl font-bold text-teal-800 dark:text-teal-200 mt-0.5">০ / ৩৬৫</p>
+        </div>
+
+        <!-- Progress Percentage -->
+        <div class="rounded-2xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/80 dark:border-indigo-800/60 p-3 flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-medium text-indigo-700 dark:text-indigo-300">অগ্রগতি</p>
+            <p id="statPercent" class="text-sm sm:text-base font-bold text-indigo-800 dark:text-indigo-200">০%</p>
+          </div>
+          <div class="w-full h-2.5 bg-indigo-200/70 dark:bg-indigo-900 rounded-full overflow-hidden mt-2">
+            <div id="progressBar" class="progress-bar-fill h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-5">
+
+    <!-- Controls Bar: Filters, Search & Backup/Reset -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-3.5 sm:p-4 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <!-- Filter Buttons -->
+      <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 lg:pb-0">
+        <button data-filter="all" class="filter-btn active-filter shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition">
+          সবগুলো (<span id="countAll">৩৬৫</span>)
+        </button>
+        <button data-filter="completed" class="filter-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition">
+          জমা হয়েছে (<span id="countCompleted">০</span>)
+        </button>
+        <button data-filter="pending" class="filter-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition">
+          বাকি আছে (<span id="countPending">৩৬৫</span>)
+        </button>
+      </div>
+
+      <!-- Search & Data Tools -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+        <!-- Search Input -->
+        <div class="relative flex-1 sm:w-56">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+          </svg>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="দিন বা টাকার পরিমাণ খুঁজুন..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+          />
+        </div>
+
+        <!-- Backup / Import / Reset -->
+        <div class="flex items-center gap-2">
+          <button id="manualDepositBtn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-semibold hover:bg-emerald-700">＋ সরাসরি জমা</button>
+          <button id="monthlyPdfBtn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs sm:text-sm font-semibold">📄 মাসিক PDF</button>
+          <button id="totalPdfBtn" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-xs sm:text-sm font-semibold">📊 মোট PDF</button>
+          <button id="exportBtn" title="JSON ব্যাকআপ ডাউনলোড করুন" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition">
+            <span>⬇️</span>
+            <span>এক্সপোর্ট</span>
+          </button>
+          <button id="importBtn" title="ব্যাকআপ ফাইল ইমপোর্ট করুন" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs sm:text-sm font-semibold hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+            <span>⬆️</span>
+            <span>ইমপোর্ট</span>
+          </button>
+          <button id="resetBtn" title="সব ডেটা রিসেট করুন" class="flex-1 sm:flex-none inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-rose-200 dark:border-rose-800/70 bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs sm:text-sm font-semibold hover:bg-rose-100 dark:hover:bg-rose-900/50 transition">
+            <span>↺</span>
+            <span>রিসেট করুন</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Monthly statement and denomination summary -->
+    <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 shadow-sm space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold">📑 মাসভিত্তিক ব্যাংক স্টেটমেন্ট</h2>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400">যে কোনো বছর ও মাস নির্বাচন করে জমার রিপোর্ট দেখুন ও PDF ডাউনলোড করুন।</p>
+        </div>
+        <div class="grid grid-cols-2 sm:flex gap-2 sm:items-center">
+          <select id="reportMonth" class="min-w-0 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm">
+            <option value="0">জানুয়ারি</option><option value="1">ফেব্রুয়ারি</option><option value="2">মার্চ</option><option value="3">এপ্রিল</option><option value="4">মে</option><option value="5">জুন</option><option value="6">জুলাই</option><option value="7">আগস্ট</option><option value="8">সেপ্টেম্বর</option><option value="9">অক্টোবর</option><option value="10">নভেম্বর</option><option value="11">ডিসেম্বর</option>
+          </select>
+          <input id="reportYear" type="number" min="2000" max="2100" class="min-w-0 w-full sm:w-28 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm" aria-label="বছর" />
+          <button id="viewMonthReportBtn" class="col-span-2 sm:col-span-1 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-sm font-semibold">রিপোর্ট দেখুন</button>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div class="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 p-3"><p class="text-xs text-emerald-700 dark:text-emerald-300">নির্বাচিত মাসে জমা</p><p id="monthSavedAmount" class="text-lg font-bold">৳ ০</p></div>
+        <div class="rounded-xl bg-slate-50 dark:bg-slate-800 p-3"><p class="text-xs text-slate-500">মোট জমার দিন</p><p id="monthSavedDays" class="text-lg font-bold">০</p></div>
+        <div class="rounded-xl bg-teal-50 dark:bg-teal-950/40 p-3"><p class="text-xs text-teal-700 dark:text-teal-300">মোট নোট/কয়েন</p><p id="monthNotePieces" class="text-lg font-bold">০</p></div>
+        <div class="rounded-xl bg-indigo-50 dark:bg-indigo-950/40 p-3"><p class="text-xs text-indigo-700 dark:text-indigo-300">সব সময়ের নোট/কয়েন</p><p id="allNotePieces" class="text-lg font-bold">০</p></div>
+      </div>
+      <div>
+        <h3 class="text-sm font-bold mb-2">নোট/কয়েনের মোট সংখ্যা (সব জমা)</h3>
+        <div id="denominationSummary" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- Helpful Tip -->
+    <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 flex items-center gap-2 px-1">
+      <span>💡</span>
+      <span>যেকোনো দিনের কার্ডে ক্লিক করলে নোটের হিসাব দিয়ে জমা নিশ্চিত করুন। ডেটা ব্রাউজারে সংরক্ষিত থাকবে।</span>
+    </p>
+
+    <!-- 365-Day Responsive Grid -->
+    <section id="calendarGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-2.5 sm:gap-3">
+      <!-- Cards rendered dynamically by JavaScript -->
+    </section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden text-center py-12 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">
+      <p class="text-4xl mb-2">🔍</p>
+      <h3 class="text-base font-bold text-slate-800 dark:text-slate-100">কোনো দিন পাওয়া যায়নি</h3>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">অন্য কোনো ফিল্টার বা সংখ্যা দিয়ে আবার চেষ্টা করুন।</p>
+    </div>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+    <p>Money Bank — ৩৬৫ দিনের সঞ্চয় ট্র্যাকার • মোট লক্ষ্য: ৳ ৬৬,৭৯৫ • আপনার সকল ডেটা ব্রাউজারের LocalStorage-এ সুরক্ষিত থাকে।</p>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // ১. বাংলা সংখ্যা রূপান্তর ও হেল্পার ফাংশন
+    // =========================================================================
+    const bnDigits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+    function toBengaliNumber(num) {
+      return Number(num)
+        .toLocaleString('en-US')
+        .replace(/\d/g, (d) => bnDigits[d]);
+    }
+
+    function toBengaliPlain(num) {
+      return String(num).replace(/\d/g, (d) => bnDigits[d]);
+    }
+
+    function fromBengaliDigits(str) {
+      const map = { '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4', '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9' };
+      return String(str).replace(/[০-৯]/g, (ch) => map[ch] || ch);
+    }
+
+    // =========================================================================
+    // ২. ডিটারমিনিস্টিক ৩৬৫ দিনের ক্যালেন্ডার (Mulberry32 + Fisher-Yates)
+    // =========================================================================
+    function generateSavingsCalendar(seed = 3652026) {
+      let a = seed >>> 0;
+      function rand() {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+
+      const remaining = Array.from({ length: 364 }, (_, i) => i + 2); // 2..365
+      for (let i = remaining.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
+      }
+
+      return [
+        { day: 1, amount: 1 },
+        ...remaining.map((amount, idx) => ({ day: idx + 2, amount }))
+      ];
+    }
+
+    // =========================================================================
+    // ৩. অ্যাপ স্টেট ও LocalStorage পারসিস্টেন্স
+    // =========================================================================
+    const STORAGE_KEY = 'money_bank_365_completed_days_v1';
+    const THEME_KEY = 'money_bank_365_theme_v1';
+    const TOTAL_DAYS = 365;
+    const TOTAL_TARGET = 66795;
+
+    const calendarData = generateSavingsCalendar(3652026);
+    let completedSet = loadCompletedDays();
+    const RECORDS_KEY = 'money_bank_365_deposit_records_v2';
+    let depositRecords = loadDepositRecords();
+    let pendingDeposit = null;
+    const DENOMINATIONS = [1, 2, 5, 10, 20, 50, 100, 200];
+    function loadDepositRecords() {
+      try { return JSON.parse(localStorage.getItem(RECORDS_KEY) || '{}') || {}; }
+      catch (_) { return {}; }
+    }
+    function saveDepositRecords() { localStorage.setItem(RECORDS_KEY, JSON.stringify(depositRecords)); }
+    function recordFor(day) { return depositRecords[day] || null; }
+    let currentFilter = 'all';
+    let searchQuery = '';
+    let highlightedDay = null;
+
+    function loadCompletedDays() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return new Set();
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) {
+          return new Set(arr.filter((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL_DAYS));
+        }
+      } catch (e) {
+        console.error('ডেটা লোড করতে সমস্যা হয়েছে:', e);
+      }
+      return new Set();
+    }
+
+    function saveCompletedDays() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(Array.from(completedSet)));
+      } catch (e) {
+        console.error('ডেটা সংরক্ষণ করতে সমস্যা হয়েছে:', e);
+        showToast('সংরক্ষণে সমস্যা হয়েছে!', '⚠️');
+      }
+    }
+
+    // =========================================================================
+    // ৪. ডম এলিমেন্ট রেফারেন্স
+    // =========================================================================
+    const calendarGrid = document.getElementById('calendarGrid');
+    const emptyState = document.getElementById('emptyState');
+    const statSaved = document.getElementById('statSaved');
+    const statRemaining = document.getElementById('statRemaining');
+    const statDays = document.getElementById('statDays');
+    const statPercent = document.getElementById('statPercent');
+    const progressBar = document.getElementById('progressBar');
+    const countAll = document.getElementById('countAll');
+    const countCompleted = document.getElementById('countCompleted');
+    const countPending = document.getElementById('countPending');
+    const searchInput = document.getElementById('searchInput');
+    const filterButtons = document.querySelectorAll('.filter-btn');
+    const randomPickBtn = document.getElementById('randomPickBtn');
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    const themeIcon = document.getElementById('themeIcon');
+    const exportBtn = document.getElementById('exportBtn');
+    const importBtn = document.getElementById('importBtn');
+    const importFileInput = document.getElementById('importFileInput');
+    const resetBtn = document.getElementById('resetBtn');
+    const resetModal = document.getElementById('resetModal');
+    const cancelResetBtn = document.getElementById('cancelResetBtn');
+    const confirmResetBtn = document.getElementById('confirmResetBtn');
+    const diceModal = document.getElementById('diceModal');
+    const diceEmoji = document.getElementById('diceEmoji');
+    const diceRollingState = document.getElementById('diceRollingState');
+    const diceResultState = document.getElementById('diceResultState');
+    const diceResultDay = document.getElementById('diceResultDay');
+    const diceResultAmount = document.getElementById('diceResultAmount');
+    const diceCompleteBtn = document.getElementById('diceCompleteBtn');
+    const diceRerollBtn = document.getElementById('diceRerollBtn');
+    const diceCloseBtn = document.getElementById('diceCloseBtn');
+    const depositModal = document.getElementById('depositModal');
+    const noteInputs = document.getElementById('noteInputs');
+    const notesTotal = document.getElementById('notesTotal');
+    const depositError = document.getElementById('depositError');
+    let lastPickedItem = null;
+    let diceRollTimeout = null;
+
+    // =========================================================================
+    // ৫. UI রেন্ডারিং ও ড্যাশবোর্ড আপডেট
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(message, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = message;
+      document.getElementById('toastIcon').textContent = icon;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    function updateStats() {
+      let savedAmount = 0;
+      for (const item of calendarData) {
+        if (completedSet.has(item.day)) {
+          savedAmount += item.amount;
+        }
+      }
+      const remainingAmount = TOTAL_TARGET - savedAmount;
+      const doneCount = completedSet.size;
+      const pendingCount = TOTAL_DAYS - doneCount;
+      const pct = Math.round((doneCount / TOTAL_DAYS) * 100);
+
+      statSaved.textContent = `৳ ${toBengaliNumber(savedAmount)}`;
+      statRemaining.textContent = `৳ ${toBengaliNumber(remainingAmount)}`;
+      statDays.textContent = `${toBengaliPlain(doneCount)} / ৩৬৫`;
+      statPercent.textContent = `${toBengaliPlain(pct)}%`;
+      progressBar.style.width = `${pct}%`;
+
+      countAll.textContent = toBengaliPlain(TOTAL_DAYS);
+      countCompleted.textContent = toBengaliPlain(doneCount);
+      countPending.textContent = toBengaliPlain(pendingCount);
+    }
+
+    function updateFilterButtonStyles() {
+      filterButtons.forEach((btn) => {
+        const isActive = btn.dataset.filter === currentFilter;
+        if (isActive) {
+          btn.className = 'filter-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition bg-emerald-600 text-white shadow-sm';
+        } else {
+          btn.className = 'filter-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold transition bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700';
+        }
+      });
+    }
+
+    function renderGrid() {
+      const normalizedQuery = fromBengaliDigits(searchQuery.trim());
+      const filtered = calendarData.filter((item) => {
+        const isDone = completedSet.has(item.day);
+        if (currentFilter === 'completed' && !isDone) return false;
+        if (currentFilter === 'pending' && isDone) return false;
+        if (normalizedQuery) {
+          const matchDay = String(item.day).includes(normalizedQuery);
+          const matchAmt = String(item.amount).includes(normalizedQuery);
+          return matchDay || matchAmt;
+        }
+        return true;
+      });
+
+      calendarGrid.innerHTML = '';
+
+      if (filtered.length === 0) {
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      emptyState.classList.add('hidden');
+
+      const fragment = document.createDocumentFragment();
+      for (const item of filtered) {
+        const isDone = completedSet.has(item.day);
+        const isPicked = highlightedDay === item.day;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.id = `day-card-${item.day}`;
+        card.setAttribute('aria-pressed', String(isDone));
+        card.title = isDone
+          ? `দিন ${toBengaliPlain(item.day)}: ৳${toBengaliPlain(item.amount)} (জমা হয়েছে - আনটিক করতে ক্লিক করুন)`
+          : `দিন ${toBengaliPlain(item.day)}: ৳${toBengaliPlain(item.amount)} (জমা দিতে ক্লিক করুন)`;
+
+        card.className = [
+          'relative rounded-2xl p-3 text-left border-2 transition-all duration-200 select-none focus:outline-none focus:ring-2 focus:ring-emerald-500 active:scale-95',
+          isDone
+            ? 'day-completed bg-emerald-50 dark:bg-emerald-950/60 border-emerald-500 text-emerald-900 dark:text-emerald-100 shadow-sm'
+            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600 shadow-sm hover:shadow-md',
+          isPicked ? 'highlight-pick' : ''
+        ].join(' ');
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1 mb-1.5">
+            <span class="text-[11px] sm:text-xs font-semibold ${isDone ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-500 dark:text-slate-400'}">
+              দিন ${toBengaliPlain(item.day)}
+            </span>
+            <span class="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${isDone ? 'bg-emerald-500 text-white' : 'border border-slate-300 dark:border-slate-600 text-transparent'}">
+              ✓
+            </span>
+          </div>
+          <div class="text-base sm:text-lg font-bold tracking-tight ${isDone ? 'line-through decoration-emerald-600/70 opacity-85' : 'text-slate-900 dark:text-white'}">
+            ৳ ${toBengaliPlain(item.amount)}
+          </div>
+        `;
+
+        card.addEventListener('click', () => completedSet.has(item.day) ? (completedSet.delete(item.day), delete depositRecords[item.day], saveCompletedDays(), saveDepositRecords(), updateStats(), renderGrid(), showToast('জমার তথ্য সরানো হয়েছে', '↩️')) : openDepositModal(item));
+        fragment.appendChild(card);
+      }
+
+      calendarGrid.appendChild(fragment);
+    }
+
+
+    function openDepositModal(item) {
+      pendingDeposit = item;
+      document.getElementById('depositDayLabel').textContent = `দিন ${toBengaliPlain(item.day)} • জমার পরিমাণ ৳ ${toBengaliNumber(item.amount)}`;
+      noteInputs.innerHTML = '';
+      DENOMINATIONS.forEach((value) => {
+        const wrap = document.createElement('label');
+        wrap.className = 'rounded-xl border border-slate-200 dark:border-slate-700 p-2 text-sm';
+        wrap.innerHTML = `<span class="block font-semibold mb-1">৳ ${toBengaliPlain(value)} নোট</span><input type="number" min="0" step="1" value="0" data-denom="${value}" class="note-count w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent px-2 py-1.5" />`;
+        noteInputs.appendChild(wrap);
+      });
+      noteInputs.querySelectorAll('input').forEach(input => input.addEventListener('input', updateNotesTotal));
+      updateNotesTotal();
+      depositError.classList.add('hidden');
+      depositModal.classList.remove('hidden'); depositModal.classList.add('flex');
+    }
+    function closeDepositModal() {
+      depositModal.classList.add('hidden'); depositModal.classList.remove('flex'); pendingDeposit = null;
+    }
+    function getNoteCounts() {
+      const counts = {};
+      noteInputs.querySelectorAll('input').forEach(input => counts[input.dataset.denom] = Math.max(0, Math.floor(Number(input.value) || 0)));
+      return counts;
+    }
+    function sumNotes(counts) {
+      return DENOMINATIONS.reduce((sum, d) => sum + d * (Number(counts[d]) || 0), 0);
+    }
+    function updateNotesTotal() {
+      const total = sumNotes(getNoteCounts());
+      notesTotal.textContent = `৳ ${toBengaliNumber(total)}`;
+      if (pendingDeposit) {
+        const valid = total === pendingDeposit.amount;
+        depositError.textContent = valid ? '' : `নোটের মোট ৳ ${toBengaliNumber(total)}; জমার পরিমাণের সঙ্গে মিলতে হবে।`;
+      }
+    }
+    function confirmDeposit() {
+      if (!pendingDeposit) return;
+      const counts = getNoteCounts(), total = sumNotes(counts);
+      const hasNotes = DENOMINATIONS.some(d => counts[d] > 0);
+      if (!hasNotes) { depositError.textContent = 'কমপক্ষে একটি নোটের সংখ্যা লিখুন।'; depositError.classList.remove('hidden'); return; }
+      if (total !== pendingDeposit.amount) { depositError.textContent = `নোটের মোট ৳ ${toBengaliNumber(total)} হতে হবে ৳ ${toBengaliNumber(pendingDeposit.amount)}।`; depositError.classList.remove('hidden'); return; }
+      completedSet.add(pendingDeposit.day);
+      depositRecords[pendingDeposit.day] = { counts, amount: total, date: new Date().toISOString() };
+      saveCompletedDays(); saveDepositRecords(); updateStats(); renderGrid(); refreshMonthlyReport();
+      showToast(`দিন ${toBengaliPlain(pendingDeposit.day)}-এর টাকা জমা হয়েছে`, '🎉');
+      closeDepositModal();
+    }
+    function startManualDeposit() {
+      const dayText = prompt('কোন দিনের টাকা জমা দেবেন? (১–৩৬৫)');
+      if (dayText === null) return;
+      const day = Number(fromBengaliDigits(dayText));
+      const item = calendarData.find(x => x.day === day);
+      if (!item) { showToast('১ থেকে ৩৬৫-এর মধ্যে দিনের নম্বর দিন', '⚠️'); return; }
+      if (completedSet.has(day)) { showToast('এই দিনের টাকা আগেই জমা হয়েছে', '⚠️'); return; }
+      openDepositModal(item);
+    }
+    const MONTH_NAMES_BN = ['জানুয়ারি','ফেব্রুয়ারি','মার্চ','এপ্রিল','মে','জুন','জুলাই','আগস্ট','সেপ্টেম্বর','অক্টোবর','নভেম্বর','ডিসেম্বর'];
+
+    function recordsForMonth(year, month) {
+      return calendarData.map(item => {
+        const rec = recordFor(item.day);
+        if (!rec?.date) return null;
+        const d = new Date(rec.date);
+        return d.getFullYear() === year && d.getMonth() === month ? {...item, ...rec} : null;
+      }).filter(Boolean).sort((a,b) => new Date(a.date) - new Date(b.date));
+    }
+
+    function sumDenominations(records) {
+      const totals = Object.fromEntries(DENOMINATIONS.map(d => [d, 0]));
+      records.forEach(rec => DENOMINATIONS.forEach(d => totals[d] += Number(rec.counts?.[d]) || 0));
+      return totals;
+    }
+
+    function renderDenominationSummary() {
+      const allRecords = calendarData.map(item => ({...item, ...(recordFor(item.day) || {})})).filter(x => x.date);
+      const totals = sumDenominations(allRecords);
+      const container = document.getElementById('denominationSummary');
+      container.innerHTML = DENOMINATIONS.map(d => `<div class="rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-2 flex justify-between gap-2 text-sm"><span>৳ ${toBengaliPlain(d)} ×</span><strong>${toBengaliNumber(totals[d])} টি</strong></div>`).join('');
+      document.getElementById('allNotePieces').textContent = toBengaliNumber(DENOMINATIONS.reduce((s,d) => s + totals[d], 0));
+    }
+
+    function reportRows(records) {
+      return records.map(({day, amount, counts, date}) => ({
+        day: toBengaliPlain(day), amount: toBengaliNumber(amount),
+        notes: DENOMINATIONS.filter(d => Number(counts?.[d]) > 0).map(d => `৳${toBengaliPlain(d)} × ${toBengaliNumber(counts[d])}`).join(', ') || 'তথ্য নেই',
+        date: date ? new Date(date).toLocaleDateString('bn-BD') : 'তারিখ নেই'
+      }));
+    }
+
+    function makePdf(title, records, subtitle) {
+      const w = window.open('', '_blank');
+      if (!w) { showToast('পপআপ অনুমতি দিন, তারপর আবার চেষ্টা করুন', '⚠️'); return; }
+      const rows = reportRows(records);
+      const total = records.reduce((s, item) => s + Number(item.amount || 0), 0);
+      const noteTotals = sumDenominations(records);
+      const pieces = DENOMINATIONS.reduce((s,d) => s + noteTotals[d], 0);
+      const body = rows.map(r => `<tr><td>${r.date}</td><td>${r.day}</td><td>৳ ${r.amount}</td><td>${r.notes}</td></tr>`).join('');
+      const noteBody = DENOMINATIONS.map(d => `<tr><td>৳ ${toBengaliPlain(d)}</td><td>${toBengaliNumber(noteTotals[d])} টি</td><td>৳ ${toBengaliNumber(d * noteTotals[d])}</td></tr>`).join('');
+      w.document.write(`<!doctype html><html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
+      <style>
+        *{box-sizing:border-box}body{font-family:"Noto Sans Bengali","Hind Siliguri",Arial,sans-serif;margin:0;background:#eef2f7;color:#172033;padding:24px}
+        .sheet{max-width:920px;margin:0 auto;background:white;padding:34px;border:1px solid #dbe3ed;box-shadow:0 8px 30px #0f172a12}
+        .top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:3px solid #0f766e;padding-bottom:18px}
+        .brand{font-size:12px;letter-spacing:1.5px;color:#0f766e;font-weight:800}.title{font-size:25px;margin:6px 0}.muted{color:#64748b;font-size:12px}
+        .stamp{border:1px solid #cbd5e1;padding:10px 14px;border-radius:8px;text-align:center;font-size:12px}
+        .summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}.metric{background:#f0fdfa;border:1px solid #ccfbf1;border-radius:8px;padding:12px}.metric small{display:block;color:#475569}.metric strong{font-size:19px;color:#115e59}
+        h2{font-size:15px;margin:24px 0 8px;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;vertical-align:top}th{background:#e2e8f0;color:#334155}
+        .signature-area{display:flex;justify-content:flex-end;margin-top:48px}.signature{width:230px;text-align:center;border-top:1px solid #64748b;padding-top:8px}.sign-name{font-family:cursive;font-style:italic;font-size:25px;color:#0f766e}.footer{border-top:1px solid #e2e8f0;margin-top:32px;padding-top:12px;text-align:center;color:#64748b;font-size:10px}
+        .actions{text-align:center;margin:18px}.actions button{background:#0f766e;color:white;border:0;padding:10px 18px;border-radius:7px;font-weight:700}
+        @media(max-width:640px){body{padding:0;background:white}.sheet{padding:16px;border:0;box-shadow:none}.top{flex-direction:column}.summary{grid-template-columns:1fr 1fr}table{font-size:10px}th,td{padding:5px}.title{font-size:20px}}
+        @page{size:A4;margin:14mm}@media print{body{padding:0;background:white}.sheet{max-width:none;padding:0;border:0;box-shadow:none}.actions{display:none}.summary{break-inside:avoid}tr{break-inside:avoid}h2{break-after:avoid}}
+      </style></head><body><main class="sheet">
+      <header class="top"><div><div class="brand">MONEY BANK • SAVINGS ACCOUNT</div><h1 class="title">${title}</h1><div class="muted">${subtitle}</div></div><div class="stamp"><strong>ACCOUNT STATEMENT</strong><br>৩৬৫ দিনের সঞ্চয় ট্র্যাকার<br>প্রস্তুতের তারিখ: ${new Date().toLocaleDateString('bn-BD')}</div></header>
+      <section class="summary"><div class="metric"><small>মোট জমা</small><strong>৳ ${toBengaliNumber(total)}</strong></div><div class="metric"><small>জমার এন্ট্রি</small><strong>${toBengaliNumber(records.length)} টি</strong></div><div class="metric"><small>মোট নোট/কয়েন</small><strong>${toBengaliNumber(pieces)} টি</strong></div></section>
+      <h2>জমার লেনদেনের বিবরণ</h2><table><thead><tr><th>তারিখ</th><th>দিন</th><th>জমার পরিমাণ</th><th>নোট/কয়েনের বিবরণ</th></tr></thead><tbody>${body || '<tr><td colspan="4">এই সময়ের কোনো জমার তথ্য পাওয়া যায়নি।</td></tr>'}</tbody></table>
+      <h2>নোট/কয়েনের সারসংক্ষেপ</h2><table><thead><tr><th>মূল্যমান</th><th>সংখ্যা</th><th>মোট মূল্য</th></tr></thead><tbody>${noteBody}</tbody></table>
+      <div class="summary"><div class="metric"><small>সর্বমোট নোট/কয়েন</small><strong>${toBengaliNumber(pieces)} টি</strong></div><div class="metric"><small>স্টেটমেন্টের মোট জমা</small><strong>৳ ${toBengaliNumber(total)}</strong></div><div class="metric"><small>মুদ্রা</small><strong>বাংলাদেশি টাকা (BDT)</strong></div></div>
+      <div class="signature-area"><div class="signature"><div class="sign-name">Md. Omar Faruk</div><strong>হিসাবধারীর স্বাক্ষর</strong><br><span class="muted">Money Bank Account Holder</span></div></div>
+      <div class="footer">এটি Money Bank সঞ্চয় ট্র্যাকার থেকে তৈরি ব্যক্তিগত সঞ্চয় বিবরণী; এটি কোনো ব্যাংক কর্তৃক ইস্যুকৃত অফিসিয়াল স্টেটমেন্ট নয়।</div>
+      <div class="actions"><button onclick="window.print()">PDF হিসেবে সেভ করুন / প্রিন্ট</button></div>
+      </main></body></html>`);
+      w.document.close(); w.focus(); setTimeout(() => w.print(), 450);
+    }
+
+    function refreshMonthlyReport() {
+      const year = Number(document.getElementById('reportYear').value);
+      const month = Number(document.getElementById('reportMonth').value);
+      const entries = recordsForMonth(year, month);
+      const total = entries.reduce((s,x) => s + x.amount, 0);
+      const noteTotals = sumDenominations(entries);
+      document.getElementById('monthSavedAmount').textContent = `৳ ${toBengaliNumber(total)}`;
+      document.getElementById('monthSavedDays').textContent = toBengaliNumber(entries.length);
+      document.getElementById('monthNotePieces').textContent = toBengaliNumber(DENOMINATIONS.reduce((s,d) => s + noteTotals[d], 0));
+      document.getElementById('monthlyPdfBtn').textContent = `📄 ${MONTH_NAMES_BN[month]} PDF`;
+      renderDenominationSummary();
+      return entries;
+    }
+
+    function toggleDay(day, amount) {
+      if (completedSet.has(day)) {
+        completedSet.delete(day);
+        showToast(`দিন ${toBengaliPlain(day)} আনটিক করা হয়েছে`, '↩️');
+      } else {
+        completedSet.add(day);
+        if (highlightedDay === day) highlightedDay = null;
+        showToast(`দিন ${toBengaliPlain(day)}-এর ৳${toBengaliPlain(amount)} জমা হয়েছে!`, '🎉');
+      }
+      saveCompletedDays();
+      updateStats();
+      renderGrid();
+    }
+
+    // =========================================================================
+    // ৬. ফিল্টার, সার্চ ও র‍্যান্ডম পিক
+    // =========================================================================
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentFilter = btn.dataset.filter;
+        updateFilterButtonStyles();
+        renderGrid();
+      });
+    });
+
+    searchInput.addEventListener('input', (e) => {
+      searchQuery = e.target.value;
+      renderGrid();
+    });
+
+    function openDiceModalAndRoll() {
+      const pending = calendarData.filter((item) => !completedSet.has(item.day));
+      if (pending.length === 0) {
+        showToast('অভিনন্দন! আপনার ৩৬৫ দিনের সব সঞ্চয় সম্পন্ন হয়েছে!', '🏆');
+        return;
+      }
+
+      // Show modal in rolling state
+      diceModal.classList.remove('hidden');
+      diceModal.classList.add('flex');
+      diceRollingState.classList.remove('hidden');
+      diceResultState.classList.add('hidden');
+      diceEmoji.classList.add('dice-rolling');
+
+      clearTimeout(diceRollTimeout);
+      diceRollTimeout = setTimeout(() => {
+        const picked = pending[Math.floor(Math.random() * pending.length)];
+        lastPickedItem = picked;
+        highlightedDay = picked.day;
+
+        // Update popup result
+        diceEmoji.classList.remove('dice-rolling');
+        diceRollingState.classList.add('hidden');
+        diceResultState.classList.remove('hidden');
+        diceResultDay.textContent = `দিন ${toBengaliPlain(picked.day)}`;
+        diceResultAmount.textContent = `৳ ${toBengaliPlain(picked.amount)}`;
+
+        // Highlight the card behind the modal
+        if (currentFilter === 'completed') {
+          currentFilter = 'all';
+          updateFilterButtonStyles();
+        }
+        searchQuery = '';
+        searchInput.value = '';
+        renderGrid();
+      }, 950);
+    }
+
+    function closeDiceModal() {
+      clearTimeout(diceRollTimeout);
+      diceEmoji.classList.remove('dice-rolling');
+      diceModal.classList.add('hidden');
+      diceModal.classList.remove('flex');
+
+      if (lastPickedItem) {
+        const el = document.getElementById(`day-card-${lastPickedItem.day}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    }
+
+    randomPickBtn.addEventListener('click', openDiceModalAndRoll);
+    diceRerollBtn.addEventListener('click', openDiceModalAndRoll);
+    diceCloseBtn.addEventListener('click', closeDiceModal);
+
+    diceCompleteBtn.addEventListener('click', () => {
+      if (lastPickedItem && !completedSet.has(lastPickedItem.day)) {
+        closeDiceModal();
+        openDepositModal(lastPickedItem);
+      } else closeDiceModal();
+    });
+
+    diceModal.addEventListener('click', (e) => {
+      if (e.target === diceModal) {
+        closeDiceModal();
+      }
+    });
+
+    // =========================================================================
+    // ৭. এক্সপোর্ট, ইমপোর্ট ও রিসেট (ব্যাকআপ সিস্টেম)
+    // =========================================================================
+
+    document.getElementById('depositCancelBtn').addEventListener('click', closeDepositModal);
+    document.getElementById('depositCancelBtn2').addEventListener('click', closeDepositModal);
+    document.getElementById('depositConfirmBtn').addEventListener('click', confirmDeposit);
+    depositModal.addEventListener('click', e => { if (e.target === depositModal) closeDepositModal(); });
+    document.getElementById('manualDepositBtn').addEventListener('click', startManualDeposit);
+    const reportNow = new Date();
+    document.getElementById('reportMonth').value = String(reportNow.getMonth());
+    document.getElementById('reportYear').value = String(reportNow.getFullYear());
+    document.getElementById('viewMonthReportBtn').addEventListener('click', () => {
+      const entries = refreshMonthlyReport();
+      const year = Number(document.getElementById('reportYear').value);
+      const month = Number(document.getElementById('reportMonth').value);
+      makePdf(`${MONTH_NAMES_BN[month]} ${toBengaliPlain(year)} মাসের ব্যাংক স্টেটমেন্ট`, entries, 'নির্বাচিত মাসের সঞ্চয় ও নোট/কয়েনের বিবরণ');
+    });
+    document.getElementById('monthlyPdfBtn').addEventListener('click', () => {
+      const entries = refreshMonthlyReport();
+      const year = Number(document.getElementById('reportYear').value);
+      const month = Number(document.getElementById('reportMonth').value);
+      makePdf(`${MONTH_NAMES_BN[month]} ${toBengaliPlain(year)} মাসের ব্যাংক স্টেটমেন্ট`, entries, 'নির্বাচিত মাসের সঞ্চয় ও নোট/কয়েনের বিবরণ');
+    });
+    document.getElementById('totalPdfBtn').addEventListener('click', () => {
+      const entries = calendarData.map(item => ({...item, ...(recordFor(item.day) || {})})).filter(item => item.date).sort((a,b) => new Date(a.date)-new Date(b.date));
+      makePdf('Money Bank — সর্বমোট সঞ্চয় ব্যাংক স্টেটমেন্ট', entries, `সর্বমোট সঞ্চয়ের পূর্ণাঙ্গ বিবরণ`);
+    });
+    document.getElementById('reportMonth').addEventListener('change', refreshMonthlyReport);
+    document.getElementById('reportYear').addEventListener('change', refreshMonthlyReport);
+
+    exportBtn.addEventListener('click', () => {
+      const backup = {
+        app: 'Money Bank — 365 Day Savings Tracker',
+        seed: 3652026,
+        exportedAt: new Date().toISOString(),
+        completedDays: Array.from(completedSet).sort((a, b) => a - b),
+        depositRecords
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `money-bank-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('ব্যাকআপ ফাইল ডাউনলোড হয়েছে!', '💾');
+    });
+
+    importBtn.addEventListener('click', () => {
+      importFileInput.click();
+    });
+
+    importFileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result));
+          const days = Array.isArray(data) ? data : data.completedDays;
+          if (!Array.isArray(days)) {
+            throw new Error('অবৈধ ফাইল ফরম্যাট');
+          }
+          completedSet = new Set(days.filter((n) => Number.isInteger(n) && n >= 1 && n <= TOTAL_DAYS));
+          depositRecords = data.depositRecords || {}; saveDepositRecords();
+          saveCompletedDays();
+          updateStats();
+          renderGrid();
+          refreshMonthlyReport();
+          showToast('ব্যাকআপ সফলভাবে ইমপোর্ট হয়েছে!', '✅');
+        } catch (err) {
+          showToast('সঠিক JSON ব্যাকআপ ফাইল নির্বাচন করুন', '⚠️');
+        } finally {
+          importFileInput.value = '';
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    resetBtn.addEventListener('click', () => {
+      resetModal.classList.remove('hidden');
+      resetModal.classList.add('flex');
+    });
+
+    cancelResetBtn.addEventListener('click', () => {
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+    });
+
+    confirmResetBtn.addEventListener('click', () => {
+      completedSet.clear();
+      depositRecords = {}; saveDepositRecords();
+      highlightedDay = null;
+      saveCompletedDays();
+      updateStats();
+      renderGrid();
+      refreshMonthlyReport();
+      resetModal.classList.add('hidden');
+      resetModal.classList.remove('flex');
+      showToast('সব ডেটা রিসেট করা হয়েছে', '↺');
+    });
+
+    // =========================================================================
+    // ৮. লাইট / ডার্ক মোড টগল
+    // =========================================================================
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+        themeIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m8.66-9H21M3 12H4m15.36-6.36l-.7.7M6.34 17.66l-.7.7m12.72 0l-.7-.7M6.34 6.34l-.7-.7M12 7a5 5 0 100 10 5 5 0 000-10z"/>';
+      } else {
+        document.documentElement.classList.remove('dark');
+        themeIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>';
+      }
+    }
+
+    const savedTheme = localStorage.getItem(THEME_KEY) ||
+      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    applyTheme(savedTheme);
+
+    themeToggleBtn.addEventListener('click', () => {
+      const nextTheme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+      localStorage.setItem(THEME_KEY, nextTheme);
+      applyTheme(nextTheme);
+    });
+
+    // =========================================================================
+    // ৯. ইনিশিয়ালাইজেশন
+    // =========================================================================
+    updateFilterButtonStyles();
+    updateStats();
+    renderGrid();
+    refreshMonthlyReport();
+  </script>
+</body>
+</html>
